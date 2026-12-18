@@ -28,7 +28,7 @@ func _init(a: Astro, del_giocatore: bool, fila_iniziale: String) -> void:
 	fila = fila_iniziale
 	psyche = int(a.psyche_max() / 2)
 	var n := a.stelle().size()
-	stelle_visibili = n if del_giocatore else int(ceil(n * 0.3))
+	stelle_visibili = n if del_giocatore else 0
 
 
 func nome() -> String:
@@ -116,9 +116,13 @@ func tutte_stelle_visibili() -> bool:
 	return stelle_visibili >= astro.stelle().size()
 
 
+## Ogni colpo accende una stella; in ogni caso le stelle accese sono almeno
+## la stessa percentuale del Vigore perso.
 func rivela(n: int) -> int:
 	var prima := stelle_visibili
-	stelle_visibili = mini(stelle_visibili + n, astro.stelle().size())
+	var tot := astro.stelle().size()
+	var per_vigore := int(round(tot * (1.0 - float(vigore()) / float(vigore_max()))))
+	stelle_visibili = mini(maxi(stelle_visibili + n, per_vigore), tot)
 	return stelle_visibili - prima
 
 

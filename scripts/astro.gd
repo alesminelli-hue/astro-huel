@@ -133,5 +133,10 @@ func stelle() -> Array:
 	return dati()["costellazione"]["stelle"]
 
 
+## La combinazione di punti [colonna, riga] del patto, una per stella.
+func punti_patto() -> Array:
+	return dati()["costellazione"]["punti_patto"]
+
+
 func tracciato() -> Array:
 	return dati()["costellazione"]["tracciato"]

@@ -28,6 +28,11 @@ const PSYCHE_PER_TURNO := 10
 
 ## Aither necessario per il patto, per forma: Base, Ascesa, Alpha.
 const AITHER_PER_FORMA := [1, 2, 3]
+## Griglia del patto (colonne, righe): fissa e uguale per tutti gli Astri.
+## Se la cambi, aggiorna anche i punti_patto in data/astri.json.
+const GRIGLIA_PATTO := Vector2i(8, 8)
+## Errori ammessi nel patto, per forma: Base, Ascesa, Alpha.
+const ERRORI_PATTO := [3, 2, 1]
 
 
 static func punteggio(elemento_attacco: String, qualita_bersaglio: Array) -> int:

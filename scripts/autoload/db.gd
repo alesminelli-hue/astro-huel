@@ -32,6 +32,14 @@ func _controlla() -> void:
 			if not mosse.has(id_mossa):
 				push_error("L'Astro %s usa la mossa %s che non è nella libreria" % [id, id_mossa])
 		var c: Dictionary = a["costellazione"]
+		var visti := {}
+		if c["punti_patto"].size() != c["stelle"].size():
+			push_error("%s: punti_patto deve avere un punto per ogni stella" % id)
+		for pt in c["punti_patto"]:
+			var chiave := Vector2i(int(pt[0]), int(pt[1]))
+			if visti.has(chiave) or chiave.x < 0 or chiave.y < 0 or chiave.x >= Regole.GRIGLIA_PATTO.x or chiave.y >= Regole.GRIGLIA_PATTO.y:
+				push_error("%s: punto del patto %s doppio o fuori dalla griglia" % [id, chiave])
+			visti[chiave] = true
 		for i in c["tracciato"]:
 			if int(i) < 0 or int(i) >= c["stelle"].size():
 				push_error("Tracciato di %s: stella %s inesistente" % [id, i])

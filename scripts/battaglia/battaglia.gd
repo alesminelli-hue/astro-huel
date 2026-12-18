@@ -242,8 +242,7 @@ func _mostra_comandi() -> void:
 	if Gioco.squadra_piena():
 		_bottone_patto.text = "Astrolabio pieno"
 	elif candidati.is_empty():
-		var svelati := nemici.filter(func(n): return n.vivo() and n.tutte_stelle_visibili())
-		_bottone_patto.text = "Patto (%s insufficiente)" % Termini.CONSUMABILE_CATTURA if not svelati.is_empty() else "Patto (stelle nascoste)"
+		_bottone_patto.text = "Patto (%s insufficiente)" % Termini.CONSUMABILE_CATTURA
 	else:
 		_bottone_patto.text = "Patto (%d %s)" % [Regole.costo_aither(candidati[0].astro), Termini.CONSUMABILE_CATTURA]
 	_bottone_fuga.disabled = false
@@ -346,7 +345,7 @@ func _on_patto() -> void:
 	_pulisci_selezione()
 	for n in _candidati_patto():
 		_sprite[n].selezionabile = true
-	_messaggio.text = "Il patto usa tutto il turno e costa %s (1 per la forma Base, 2 Ascesa, 3 Alpha). Ne hai %d. Tocca l'Astro." % [Termini.CONSUMABILE_CATTURA, Gioco.aither]
+	_messaggio.text = "Il patto usa tutto il turno e costa %s (1 Base, 2 Ascesa, 3 Alpha; ne hai %d). Più è debole, più stelle sono accese. Tocca l'Astro." % [Termini.CONSUMABILE_CATTURA, Gioco.aither]
 	_bottone_annulla.disabled = false
 
 
@@ -370,9 +369,11 @@ func _esegui_patto(bersaglio: Combattente) -> void:
 	await _di("Apri il patto con %s..." % bersaglio.nome())
 	var t := Tracciato.new()
 	_radice.add_child(t)
-	t.avvia(bersaglio.astro, float(bersaglio.vigore()) / float(bersaglio.vigore_max()))
+	t.avvia(bersaglio.astro, float(bersaglio.vigore()) / float(bersaglio.vigore_max()),
+		bersaglio.stelle_visibili, Gioco.costellazione_nota(bersaglio.astro.specie))
 	var successo: bool = await t.finito
 	if successo:
+		Gioco.segna_costellazione(bersaglio.astro.specie)
 		Gioco.aggiungi(bersaglio.astro)
 		_rimuovi(bersaglio)
 		await _di("%s giura sul tuo astrolabio e si unisce alla squadra!" % bersaglio.nome())
@@ -575,12 +576,16 @@ func _attacca(attore: Combattente, bersaglio: Combattente, m: Dictionary, critic
 
 	# Rivelare le stelle del selvatico colpito.
 	if attore.giocatore and not bersaglio.giocatore and bersaglio.vivo():
-		var n := 1 + (1 if molt > 1.0 else 0) + (1 if critico else 0)
-		if bersaglio.rivela(n) > 0:
+		if bersaglio.rivela(1) > 0:
 			_sprite[bersaglio].stelle_visibili = bersaglio.stelle_visibili
 			_sprite[bersaglio].queue_redraw()
 			if bersaglio.tutte_stelle_visibili():
-				await _di("Tutte le stelle di %s sono visibili: puoi aprire il patto!" % bersaglio.nome())
+				var nuova := not Gioco.costellazione_nota(bersaglio.astro.specie)
+				Gioco.segna_costellazione(bersaglio.astro.specie)
+				if nuova:
+					await _di("Tutte le stelle di %s sono accese: ora conosci la sua costellazione." % bersaglio.nome())
+				else:
+					await _di("Tutte le stelle di %s sono accese: il patto sarà facile." % bersaglio.nome())
 
 	if bersaglio.vivo():
 		for e in m.get("effetti", []):
@@ -734,7 +739,7 @@ func _dai_xp(quanta: int) -> void:
 
 
 func _candidati_patto() -> Array:
-	return nemici.filter(func(n): return n.vivo() and n.tutte_stelle_visibili() and Gioco.aither >= Regole.costo_aither(n.astro))
+	return nemici.filter(func(n): return n.vivo() and Gioco.aither >= Regole.costo_aither(n.astro))
 
 
 func _termina(esito: String) -> void:

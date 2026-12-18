@@ -6,7 +6,7 @@ Cosa c'è:
 
 - **Zona selvaggia** su tilemap (ulivi, mare, spiagge, rocce, colonne e un santuario), con gli Astri selvatici visibili che vagano. Niente incontri casuali nell'erba.
 - **Battaglia a turni 2 contro 2** con le due file del tempio (Pronao davanti, Opistodomo dietro), la regola delle qualità di Aristotele, le Alterazioni, il veleno, l'antipatia tra Orione e Scorpione e l'**Homonoia**.
-- **Patto delle Stelle**: colpisci l'Astro selvatico per rivelare le sue stelle, poi spendi **Aither** e traccia col dito la costellazione.
+- **Patto delle Stelle**: spendi **Aither** e, su una griglia fissa di 8 × 8 punti, tocca quelli che formano la costellazione dell'Astro. Indebolendolo prima, alcuni punti sono già accesi.
 - **4 Astri**: Orione (Fuoco), Scorpione (Terra), Pegaso (Aria), Delfino (Acqua), con i numeri del documento di design.
 - **Libreria di 34 mosse** (30 comuni e 4 mosse firma) in un file a parte. Ogni Astro porta 4 mosse attive e la sua firma, e ne impara altre con l'esperienza.
 - **Forme Base, Ascesa e Alpha** con lo stesso sprite: cambiano solo l'aura e i colori.
@@ -27,8 +27,9 @@ Cosa c'è:
 | Mappa | I cristalli azzurri sono **Aither**: camminaci sopra per raccoglierli |
 | Mappa | Il santuario (l'altare vicino alla partenza) cura la squadra. Lì, da **Squadra → Mosse**, scegli le 4 mosse attive |
 | Battaglia | Scegli una mossa per ogni Astro, poi tocca il bersaglio (gli Astri validi lampeggiano) |
-| Battaglia | **Patto**: quando tutte le stelle di un selvatico sono visibili. Costa 1 Aither per la forma Base, 2 per Ascesa, 3 per Alpha |
-| Patto | Parti dalla stella che pulsa e collega le stelle seguendo la figura. Puoi trascinare il dito o toccarle una alla volta. Tre stelle sbagliate o il tempo scaduto fanno fallire il patto, e l'Astro agisce due volte |
+| Battaglia | **Patto**: si può tentare in qualsiasi turno, anche subito. Costa 1 Aither per la forma Base, 2 per Ascesa, 3 per Alpha |
+| Patto | Tocca, in qualsiasi ordine, i punti della griglia che formano la costellazione. Quelli già accesi contano come toccati. Se superi gli errori ammessi (3 Base, 2 Ascesa, 1 Alpha) o finisce il tempo (10 secondi più 1 per ogni punto da trovare), il patto fallisce: l'Aither è perso e l'Astro agisce due volte |
+| Patto | Dopo che hai visto per intero una costellazione (tutte le stelle accese in battaglia, o un patto riuscito), negli incontri successivi compare di lato il promemoria della combinazione |
 
 ## Regole del prototipo (dal documento di design)
 
@@ -40,7 +41,7 @@ Cosa c'è:
 - Psyche: si parte con metà e se ne recuperano 10 a turno. **Homonoia**: con 2 Astri dello stesso elemento in campo, 15 a turno.
 - Veleno: 5% del Vigore massimo per carica a ogni turno, fino a 3 cariche.
 - Orione e Scorpione: +25% di danno l'uno contro l'altro.
-- Ogni colpo a un selvatico rivela 1 stella, +1 se è molto efficace, +1 se è critico.
+- Ogni colpo a un selvatico accende 1 stella; in ogni caso le stelle accese sono almeno la stessa percentuale del Vigore perso.
 - Una vittoria dà 30 XP agli Astri in campo, un patto 20. Ascesa a 60 XP, Alpha a 150 XP (+25% e +50% a tutte le caratteristiche). Ogni 40 XP l'Astro impara una nuova mossa tra quelle che può imparare.
 
 **Scelte provvisorie mie, da decidere:** Volo Alto, Guardia e Salvataggio di Arione hanno priorità 1, e il Galoppo di Markab priorità 2, così agiscono prima degli attacchi. Le mosse non mancano mai il bersaglio. Si parte con 5 Aither, e dopo una vittoria c'è il 50% di trovarne 1. La Luce e le evocazioni non ci sono ancora, come previsto dal documento. Nel prototipo la mossa firma è disponibile subito (si cambia in `scripts/autoload/termini.gd`, `FIRMA_SOLO_IN_ALPHA`).
@@ -85,7 +86,7 @@ Per colpire tutti i nemici di una fila si aggiunge `"area": "fila_davanti"`.
 
 ### Aggiungere un Astro
 
-Aggiungi una voce a `data/astri.json`. Le stelle della costellazione sono coordinate da 0 a 1 (x verso destra, y verso il basso) con la grandezza della stella; il `tracciato` è l'ordine in cui il giocatore le collega, e si può ripassare su una stella già toccata. L'Astro compare subito nel menu iniziale e sulla mappa.
+Aggiungi una voce a `data/astri.json`. Le stelle della costellazione sono coordinate da 0 a 1 (x verso destra, y verso il basso) con la grandezza della stella; il `tracciato` è l'ordine delle linee della figura. `punti_patto` è la combinazione fissa nella griglia del patto: un punto `[colonna, riga]` (da 0 a 7) per ogni stella, da 4 a 10 punti. La dimensione della griglia sta in `scripts/regole.gd` (`GRIGLIA_PATTO`). L'Astro compare subito nel menu iniziale e sulla mappa.
 
 ### Sostituire la grafica
 
