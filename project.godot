@@ -1,0 +1,44 @@
+; Engine configuration file.
+; Astra Hellenika: prototipo
+
+config_version=5
+
+[application]
+
+config/name="Astra Hellenika (prototipo)"
+config/description="Prototipo: zona selvaggia, battaglia a turni 2 contro 2 e Patto delle Stelle."
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+config/icon="res://icon.svg"
+
+[autoload]
+
+Termini="*res://scripts/autoload/termini.gd"
+Db="*res://scripts/autoload/db.gd"
+Gioco="*res://scripts/autoload/gioco.gd"
+Comandi="*res://scripts/autoload/comandi.gd"
+
+[display]
+
+window/size/viewport_width=480
+window/size/viewport_height=270
+window/size/window_width_override=1440
+window/size/window_height_override=810
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/handheld/orientation=0
+
+[gui]
+
+theme/custom="res://ui/tema.tres"
+
+[input_devices]
+
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.05, 0.06, 0.12, 1)
