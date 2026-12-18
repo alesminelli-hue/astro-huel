@@ -36,6 +36,8 @@ var _avviso: Label
 var _conta: Label
 var _tempo_spawn := 0.0
 var _dpad := Vector2i.ZERO
+var _croce: Control
+var _bottone_squadra: Button
 
 
 func _ready() -> void:
@@ -51,7 +53,8 @@ func _ready() -> void:
 		_genera_gruppo()
 	for i in AITHER_MAX:
 		_genera_aither()
-	avviso("Benvenuto a Kyanea. Muoviti con la croce o toccando la mappa. Gli Astri selvatici vagano nell'erba alta e sulla spiaggia.")
+	avviso("Benvenuto a Kyanea. Muoviti con la croce, toccando la mappa, con WASD o con il controller. Gli Astri selvatici vagano nell'erba alta e sulla spiaggia.")
+	Comandi.dispositivo_cambiato.connect(func(_d): aggiorna_hud())
 
 
 # ---------------------------------------------------------------- mappa
@@ -130,6 +133,10 @@ func _crea_giocatore() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _bloccato:
 		return
+	if event.is_action_pressed("menu"):
+		_apri_squadra()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		var destinazione := Vector2i((get_global_mouse_position() / T).floor())
 		if calpestabile(destinazione):
@@ -151,10 +158,9 @@ func _process(delta: float) -> void:
 	if _in_movimento:
 		return
 	var d := _dpad
-	if Input.is_action_pressed("ui_left"): d = Vector2i.LEFT
-	elif Input.is_action_pressed("ui_right"): d = Vector2i.RIGHT
-	elif Input.is_action_pressed("ui_up"): d = Vector2i.UP
-	elif Input.is_action_pressed("ui_down"): d = Vector2i.DOWN
+	var tasti := Comandi.direzione()
+	if tasti != Vector2i.ZERO:
+		d = tasti
 	if d != Vector2i.ZERO:
 		_percorso = [cella + d]
 	if _percorso.is_empty():
@@ -287,8 +293,9 @@ func _crea_hud() -> void:
 	_hud.add_child(_conta)
 	var squadra := Button.new()
 	squadra.text = "Squadra"
-	squadra.position = Vector2(410, 4)
-	squadra.size = Vector2(64, 20)
+	_bottone_squadra = squadra
+	squadra.position = Vector2(390, 4)
+	squadra.size = Vector2(84, 20)
 	squadra.focus_mode = Control.FOCUS_NONE
 	squadra.pressed.connect(_apri_squadra)
 	_hud.add_child(squadra)
@@ -307,6 +314,11 @@ func _crea_hud() -> void:
 
 ## Croce direzionale per il telefono: tieni premuto per camminare.
 func _crea_croce() -> void:
+	_croce = Control.new()
+	_croce.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud.add_child(_croce)
+	_croce.visible = Comandi.dispositivo == Comandi.TOCCO
+	Comandi.dispositivo_cambiato.connect(func(d): _croce.visible = d == Comandi.TOCCO)
 	var centro_croce := Vector2(40, 228)
 	var frecce := {Vector2i.UP: "▲", Vector2i.DOWN: "▼", Vector2i.LEFT: "◀", Vector2i.RIGHT: "▶"}
 	for d in frecce:
@@ -318,10 +330,12 @@ func _crea_croce() -> void:
 		b.modulate = Color(1, 1, 1, 0.7)
 		b.button_down.connect(func(): _dpad = d; _percorso.clear())
 		b.button_up.connect(func(): if _dpad == d: _dpad = Vector2i.ZERO)
-		_hud.add_child(b)
+		_croce.add_child(b)
 
 
 func aggiorna_hud() -> void:
+	var tasto := Comandi.etichetta("menu")
+	_bottone_squadra.text = "Squadra" + (" [%s]" % tasto if tasto != "" else "")
 	var parti := []
 	for a in Gioco.squadra:
 		parti.append("%s %d/%d" % [a.nome(), a.vigore, a.vigore_max()])

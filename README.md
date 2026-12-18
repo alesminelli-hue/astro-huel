@@ -20,17 +20,26 @@ Cosa c'è:
 
 ### Comandi
 
-| Dove | Cosa fare |
-|---|---|
-| Menu | Tocca uno dei 4 Astri per sceglierlo come primo compagno |
-| Mappa | Croce direzionale in basso a sinistra (tieni premuto), oppure tocca un punto per camminarci. Su computer vanno anche le frecce |
-| Mappa | Cammina sopra una sfera (un gruppo di Astri selvatici) nell'erba alta o sulla spiaggia per sfidarlo |
-| Mappa | I cristalli azzurri sono **Aither**: camminaci sopra per raccoglierli |
-| Mappa | L'altare nel tempio cura la squadra. Lì, da **Squadra → Mosse**, scegli le 4 mosse attive |
-| Battaglia | Scegli una mossa per ogni Astro, poi tocca il bersaglio (gli Astri validi lampeggiano) |
-| Battaglia | **Patto**: si può tentare in qualsiasi turno, anche subito. Costa 1 Aither per la forma Base, 2 per Ascesa, 3 per Alpha |
-| Patto | Tocca, in qualsiasi ordine, i punti della griglia che formano la costellazione. Quelli già accesi contano come toccati. Se superi gli errori ammessi (3 Base, 2 Ascesa, 1 Alpha) o finisce il tempo (10 secondi più 1 per ogni punto da trovare), il patto fallisce: l'Aither è perso e l'Astro agisce due volte |
-| Patto | Dopo che hai visto per intero una costellazione (tutte le stelle accese in battaglia, o un patto riuscito), negli incontri successivi compare di lato il promemoria della combinazione |
+Il gioco esce su Android e su PC, quindi ogni azione funziona con il tocco, con tastiera e mouse e con un controller. Il gioco capisce da solo quale stai usando: con tastiera o controller la croce sullo schermo sparisce e i pulsanti mostrano i tasti.
+
+| Azione | Tocco | Tastiera e mouse | Controller |
+|---|---|---|---|
+| Muoversi | Croce in basso a sinistra, o tocco sulla destinazione | WASD o frecce, o clic sulla destinazione | Croce o levetta sinistra |
+| Confermare | Tocco | E, Invio o Spazio, o clic | A |
+| Annullare, indietro | Pulsante Indietro | Esc | B |
+| Squadra (astrolabio) | Pulsante Squadra | Tab o I | Start |
+| Scegliere una mossa | Tocco sul pulsante | Tasti 1-5, o frecce e Invio | Croce e A |
+| Scegliere il bersaglio | Tocco sull'Astro | Frecce per spostare la freccina, E per confermare | Croce e A |
+| Griglia del patto | Tocco sui punti | Frecce per il cursore ed E, o clic | Croce o levetta per il cursore e A (tempo +30%) |
+
+Nel gioco:
+
+- Nel menu iniziale scegli il primo Astro.
+- Sulla mappa cammina sopra una sfera nell'erba alta o sulla spiaggia: è un gruppo di Astri selvatici, e parte la battaglia. I cristalli azzurri sono **Aither**: camminaci sopra per raccoglierli.
+- L'altare nel tempio cura la squadra. Lì, da **Squadra → Mosse**, scegli le 4 mosse attive.
+- In battaglia scegli una mossa per ogni Astro, poi il bersaglio (gli Astri validi lampeggiano).
+- **Patto**: si può tentare in qualsiasi turno, anche subito. Costa 1 Aither per la forma Base, 2 per Ascesa, 3 per Alpha. Si accendono, in qualsiasi ordine, i punti della griglia 8 × 8 che formano la costellazione; quelli già accesi contano come fatti. Se superi gli errori ammessi (3 Base, 2 Ascesa, 1 Alpha) o finisce il tempo (10 secondi più 1 per ogni punto da trovare), il patto fallisce: l'Aither è perso e l'Astro agisce due volte.
+- Dopo che hai visto per intero una costellazione (tutte le stelle accese in battaglia, o un patto riuscito), negli incontri successivi compare di lato il promemoria della combinazione.
 
 ## Regole del prototipo (dal documento di design)
 
@@ -55,6 +64,7 @@ data/mappe/kyanea.txt   la mappa: un carattere per tessera
 assets/              grafica vera (tileset e protagonista), vedi assets/README.md
 docs/prompt-pixellab.md   prompt per generare tileset e protagonista
 data/astri.json      gli Astri: caratteristiche, mosse iniziali, firma, mosse apprendibili, costellazione
+scripts/autoload/comandi.gd   comandi per tocco, tastiera e controller
 scripts/autoload/termini.gd   i nomi mostrati (Psyche, Aither, Vigore, Homonoia, elementi...)
 scripts/regole.gd    numeri e formule: danno, elementi, veleno, Aither per forma, Homonoia
 scripts/astro.gd     un Astro: forma, esperienza, mosse conosciute e attive
@@ -100,10 +110,13 @@ Apri `data/mappe/kyanea.txt` con un editor di testo: ogni carattere è una tesse
 
 Per il mondo non serve toccare il codice: salva il tileset in `assets/tileset/tileset_grecia.png` e il protagonista in `assets/personaggi/protagonista.png` (formati in `assets/README.md`, prompt in `docs/prompt-pixellab.md`). Gli Astri sono ancora sfere disegnate in `scripts/ui/astro_sprite.gd`; aure e colori delle forme Ascesa e Alpha restano applicati in gioco anche con gli sprite veri.
 
-## Esportare su Android
+## Esportare il gioco
+
+I preset di esportazione per **Android, Windows, macOS e Linux** sono già in `export_presets.cfg`. Prima di esportare, una volta sola:
 
 1. In Godot: **Editor → Manage Export Templates → Download and Install**.
-2. Installa Android Studio (o solo l'SDK e il JDK 17) e indica i percorsi in **Editor → Editor Settings → Export → Android**.
-3. **Project → Export → Add… → Android**, poi **Export Project** per creare l'APK, oppure collega il telefono con il debug USB attivo e usa il pulsante di esecuzione remota in alto a destra.
+2. Solo per Android: installa Android Studio (o l'SDK e il JDK 17) e indica i percorsi in **Editor → Editor Settings → Export → Android**.
 
-Il progetto usa già il renderer Compatibility (il più adatto ai telefoni), l'orientamento orizzontale e una risoluzione di base di 480×270 che si scala sullo schermo.
+Poi **Project → Export**, scegli la piattaforma e premi **Export Project**. I file finiscono nella cartella `export/`, che non viene caricata su GitHub. Su Android puoi anche collegare il telefono con il debug USB attivo e usare il pulsante di esecuzione remota in alto a destra.
+
+Il progetto usa il renderer Compatibility (il più adatto ai telefoni e ai PC meno recenti), l'orientamento orizzontale e una risoluzione di base di 480 × 270 che si scala esatta a 1920 × 1080 (×4) e 3840 × 2160 (×8). Per pubblicare su Steam serviranno poi l'SDK di Steamworks e le firme del codice per Windows e macOS, ma non servono per provare il gioco.

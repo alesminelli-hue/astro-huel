@@ -39,8 +39,10 @@ func _ready() -> void:
 		b.position = Vector2(x, 162)
 		b.size = Vector2(102, 30)
 		b.add_theme_font_size_override("font_size", 8)
-		b.focus_mode = Control.FOCUS_NONE
+		b.focus_mode = Control.FOCUS_ALL
 		b.clip_text = true
+		if i == 0 and Comandi.con_tasti():
+			b.call_deferred("grab_focus")
 		b.pressed.connect(func(): scelto.emit(specie[i]))
 		fondo.add_child(b)
 		var d := Label.new()

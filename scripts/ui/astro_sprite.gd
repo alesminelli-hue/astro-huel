@@ -12,6 +12,7 @@ var stelle_visibili: int = -1      # -1 = tutte
 var specchiato := false            # true = guarda a sinistra
 var evidenziato := false
 var selezionabile := false
+var puntato := false               # scelto col cursore (tastiera o controller)
 var dati_extra = null              # per chi lo usa (es. il Combattente)
 var _t := 0.0
 
@@ -48,6 +49,9 @@ func _draw() -> void:
 	if selezionabile:
 		var a := 0.45 + 0.35 * sin(_t * 6.0)
 		draw_arc(centro, s.x * 0.48, 0, TAU, 32, Color(1, 1, 1, a), 2.0)
+	if puntato:
+		var y := 2.0 + 2.0 * sin(_t * 8.0)
+		draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.5 - 5, y), Vector2(s.x * 0.5 + 5, y), Vector2(s.x * 0.5, y + 6)]), COLORE_STELLA)
 	if evidenziato:
 		draw_arc(centro + Vector2(0, s.y * 0.34), s.x * 0.3, PI * 0.1, PI * 0.9, 16, COLORE_STELLA, 2.0)
 

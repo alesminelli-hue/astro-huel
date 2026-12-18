@@ -185,7 +185,7 @@ func _bottone(testo: String) -> Button:
 	b.custom_minimum_size = Vector2(155, 18)
 	b.add_theme_font_size_override("font_size", 8)
 	b.clip_text = true
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL
 	_comandi.add_child(b)
 	return b
 
@@ -234,7 +234,8 @@ func _mostra_comandi() -> void:
 		var m := Db.mossa(mosse[i])
 		var costo := c.costo(m)
 		var gittata: String = {"mischia": "mischia", "distanza": "distanza"}.get(m["gittata"], "supp.")
-		b.text = "%s  %s%s" % [m["nome"], gittata, ("  %dΨ" % costo) if costo > 0 else ""]
+		var tasto := Comandi.etichetta("mossa_%d" % (i + 1))
+		b.text = "%s%s  %s%s" % [(tasto + "· ") if tasto != "" else "", m["nome"], gittata, ("  %dΨ" % costo) if costo > 0 else ""]
 		b.disabled = not _mossa_usabile(c, mosse[i])
 	_bottone_fila.disabled = c.giuramento_turni > 0
 	var candidati := _candidati_patto()
@@ -247,6 +248,11 @@ func _mostra_comandi() -> void:
 		_bottone_patto.text = "Patto (%d %s)" % [Regole.costo_aither(candidati[0].astro), Termini.CONSUMABILE_CATTURA]
 	_bottone_fuga.disabled = false
 	_bottone_annulla.disabled = _indice == 0
+	if Comandi.con_tasti():
+		for b in _comandi.get_children():
+			if b.visible and not b.disabled:
+				b.grab_focus()
+				break
 
 
 func _mossa_usabile(c: Combattente, id: String) -> bool:
@@ -281,6 +287,66 @@ func _pulisci_selezione() -> void:
 	for c in _sprite:
 		_sprite[c].evidenziato = false
 		_sprite[c].selezionabile = false
+		_sprite[c].puntato = false
+
+
+# ---------------------------------------------------------------- tastiera e controller
+
+func _selezionabili() -> Array:
+	var lista := []
+	for c in giocatore + nemici:
+		if _sprite.has(c) and _sprite[c].selezionabile:
+			lista.append(_sprite[c])
+	return lista
+
+
+## Con tastiera o controller il bersaglio si sceglie con un cursore.
+func _attiva_cursore() -> void:
+	if not Comandi.con_tasti():
+		return
+	get_viewport().gui_release_focus()
+	var lista := _selezionabili()
+	if not lista.is_empty():
+		lista[0].puntato = true
+
+
+func _sposta_cursore(passo: int) -> void:
+	var lista := _selezionabili()
+	if lista.is_empty():
+		return
+	var i := 0
+	for k in lista.size():
+		if lista[k].puntato:
+			i = k
+		lista[k].puntato = false
+	lista[posmod(i + passo, lista.size())].puntato = true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _occupato or _finita or _comandi == null or not _comandi.visible:
+		return
+	if event.is_action_pressed("annulla"):
+		_on_annulla()
+	elif _modo != "":
+		if event.is_action_pressed("muovi_sinistra") or event.is_action_pressed("muovi_su"):
+			_sposta_cursore(-1)
+		elif event.is_action_pressed("muovi_destra") or event.is_action_pressed("muovi_giu"):
+			_sposta_cursore(1)
+		elif event.is_action_pressed("conferma"):
+			for s in _selezionabili():
+				if s.puntato:
+					_on_sprite_premuto(s)
+					break
+		else:
+			return
+	else:
+		for i in 5:
+			if event.is_action_pressed("mossa_%d" % (i + 1)):
+				var b: Button = _bottoni_mossa[i]
+				if b.visible and not b.disabled:
+					_on_mossa(i)
+				break
+	get_viewport().set_input_as_handled()
 
 
 func _on_mossa(i: int) -> void:
@@ -295,6 +361,7 @@ func _on_mossa(i: int) -> void:
 	_sprite[c].evidenziato = true
 	for b in _bersagli_validi(c, m):
 		_sprite[b].selezionabile = true
+	_attiva_cursore()
 	var elem: String = Termini.ELEMENTI.get(m["elemento"], m["elemento"])
 	var pot := ("Potenza %d. " % int(m["potenza"])) if int(m.get("potenza", 0)) > 0 else ""
 	_messaggio.text = "%s (%s). %s%s Tocca il bersaglio." % [m["nome"], elem, pot, m.get("descrizione", "")]
@@ -345,6 +412,7 @@ func _on_patto() -> void:
 	_pulisci_selezione()
 	for n in _candidati_patto():
 		_sprite[n].selezionabile = true
+	_attiva_cursore()
 	_messaggio.text = "Il patto usa tutto il turno e costa %s (1 Base, 2 Ascesa, 3 Alpha; ne hai %d). Più è debole, più stelle sono accese. Tocca l'Astro." % [Termini.CONSUMABILE_CATTURA, Gioco.aither]
 	_bottone_annulla.disabled = false
 

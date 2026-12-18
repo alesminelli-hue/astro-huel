@@ -12,6 +12,7 @@ var _titolo: Label
 var _lista: VBoxContainer
 var _astro_mosse: Astro = null
 var _scelte: Array = []
+var _ultimo_premuto := ""
 
 
 func _ready() -> void:
@@ -24,12 +25,12 @@ func _ready() -> void:
 	_titolo.position = Vector2(8, 4)
 	_titolo.add_theme_font_size_override("font_size", 8)
 	_fondo.add_child(_titolo)
-	_titolo.size = Vector2(400, 14)
+	_titolo.size = Vector2(386, 14)
 	var chiudi := Button.new()
-	chiudi.text = "Chiudi"
-	chiudi.position = Vector2(420, 3)
-	chiudi.size = Vector2(54, 18)
-	chiudi.focus_mode = Control.FOCUS_NONE
+	chiudi.text = "Chiudi" + (" [%s]" % Comandi.etichetta("annulla") if Comandi.con_tasti() else "")
+	chiudi.position = Vector2(398, 3)
+	chiudi.size = Vector2(76, 18)
+	chiudi.focus_mode = Control.FOCUS_ALL
 	chiudi.pressed.connect(_on_chiudi)
 	_fondo.add_child(chiudi)
 	var scroll := ScrollContainer.new()
@@ -64,10 +65,30 @@ func _bottone(testo: String, larghezza: float, altezza: float) -> Button:
 	b.text = testo
 	b.custom_minimum_size = Vector2(larghezza, altezza)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL
 	b.add_theme_font_size_override("font_size", 8)
 	b.clip_text = true
 	return b
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("annulla") or event.is_action_pressed("menu"):
+		_on_chiudi()
+		get_viewport().set_input_as_handled()
+
+
+func _focus_primo() -> void:
+	if not Comandi.con_tasti():
+		return
+	for b in _lista.get_children():
+		if b is Button and b.get_meta("mossa", "") == _ultimo_premuto and _ultimo_premuto != "":
+			b.call_deferred("grab_focus")
+			return
+	for riga in _lista.get_children():
+		for c in ([riga] if riga is Button else riga.get_children()):
+			if c is Button and not c.disabled:
+				c.call_deferred("grab_focus")
+				return
 
 
 func _mostra_squadra() -> void:
@@ -98,10 +119,12 @@ func _mostra_squadra() -> void:
 		m.pressed.connect(func(): _mostra_mosse(a))
 		riga.add_child(m)
 		_lista.add_child(riga)
+	_focus_primo()
 
 
 func _mostra_mosse(a: Astro) -> void:
 	_astro_mosse = a
+	_ultimo_premuto = ""
 	_scelte = a.mosse_attive.duplicate()
 	_aggiorna_mosse()
 
@@ -124,7 +147,9 @@ func _aggiorna_mosse() -> void:
 		b.disabled = not conosciuta or not al_santuario
 		if attiva:
 			b.modulate = Color("#f6d97a")
+		b.set_meta("mossa", id)
 		b.pressed.connect(func():
+			_ultimo_premuto = id
 			if _scelte.has(id):
 				_scelte.erase(id)
 			elif _scelte.size() < Astro.MOSSE_ATTIVE:
@@ -133,6 +158,7 @@ func _aggiorna_mosse() -> void:
 				a.imposta_mosse_attive(_scelte)
 			_aggiorna_mosse())
 		_lista.add_child(b)
+	_focus_primo()
 
 
 func _descrivi(m: Dictionary) -> String:

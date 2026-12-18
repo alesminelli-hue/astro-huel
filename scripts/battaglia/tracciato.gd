@@ -32,6 +32,9 @@ var _t := 0.0
 var _chiuso := false
 var _riuscito := false
 var _lampo_errore := 0.0
+var _cursore := -1          # punto scelto con tastiera o controller (-1 = nessuno)
+## Col controller spostare il cursore è più lento che toccare: +30% di tempo.
+const BONUS_TEMPO_CONTROLLER := 1.3
 
 
 func avvia(a: Astro, forza_selvatico: float, stelle_accese: int, costellazione_nota: bool) -> void:
@@ -62,7 +65,11 @@ func avvia(a: Astro, forza_selvatico: float, stelle_accese: int, costellazione_n
 	_da_trovare = stelle.size() - _accesi.size()
 	# 10 secondi più 1 per ogni stella ancora da toccare.
 	_tempo_tot = 10.0 + _da_trovare
+	if Comandi.dispositivo == Comandi.CONTROLLER:
+		_tempo_tot *= BONUS_TEMPO_CONTROLLER
 	_tempo = _tempo_tot
+	if Comandi.con_tasti():
+		_cursore = (_righe / 2) * _colonne + _colonne / 2
 
 	var titolo := Label.new()
 	titolo.text = "Patto delle Stelle: trova la costellazione di %s" % astro.nome()
@@ -71,7 +78,7 @@ func avvia(a: Astro, forza_selvatico: float, stelle_accese: int, costellazione_n
 	add_child(titolo)
 	titolo.size = Vector2(480, 14)
 	var aiuto := Label.new()
-	aiuto.text = "Tocca, in qualsiasi ordine, le stelle che formano la costellazione. Quelle già accese le hai rivelate indebolendo l'Astro.\n\nErrori ammessi: %d." % _errori_max
+	aiuto.text = ("Muovi il cursore e premi %s sui punti. " % Comandi.etichetta("conferma") if Comandi.con_tasti() else "") + "Tocca, in qualsiasi ordine, le stelle che formano la costellazione. Quelle già accese le hai rivelate indebolendo l'Astro.\n\nErrori ammessi: %d." % _errori_max
 	aiuto.position = Vector2(8, 60)
 	aiuto.autowrap_mode = TextServer.AUTOWRAP_WORD
 	aiuto.add_theme_font_size_override("font_size", 8)
@@ -107,6 +114,27 @@ func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		tocca(event.position)
 		accept_event()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _chiuso:
+		return
+	var d := Vector2i.ZERO
+	if event.is_action_pressed("muovi_sinistra", true): d = Vector2i.LEFT
+	elif event.is_action_pressed("muovi_destra", true): d = Vector2i.RIGHT
+	elif event.is_action_pressed("muovi_su", true): d = Vector2i.UP
+	elif event.is_action_pressed("muovi_giu", true): d = Vector2i.DOWN
+	if d != Vector2i.ZERO:
+		if _cursore < 0:
+			_cursore = (_righe / 2) * _colonne + _colonne / 2
+		else:
+			var x := clampi(_cursore % _colonne + d.x, 0, _colonne - 1)
+			var y := clampi(_cursore / _colonne + d.y, 0, _righe - 1)
+			_cursore = y * _colonne + x
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("conferma") and _cursore >= 0:
+		tocca(_punti[_cursore])
+		get_viewport().set_input_as_handled()
 
 
 func tocca(p: Vector2) -> void:
@@ -185,6 +213,9 @@ func _draw() -> void:
 		else:
 			draw_circle(p, 2.4, Color(0.85, 0.85, 1.0, 0.6 * luccichio))
 
+	if _cursore >= 0 and not _chiuso:
+		var q: Vector2 = _punti[_cursore]
+		draw_rect(Rect2(q - Vector2(8, 8), Vector2(16, 16)), Color(1, 1, 1, 0.8), false, 1.0)
 	if nota:
 		_disegna_guida(Rect2(352, 66, 112, 112))
 
