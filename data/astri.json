@@ -1,0 +1,84 @@
+{
+  "_info": "Gli Astri. Caratteristiche della forma base (scala 1-100); Vigore = 60 + difensiva. mosse_iniziali: le 4 mosse con cui si arruola. firma: la mossa firma, fissa e solo sua. apprendibili: le mosse della libreria che può imparare (in ordine: le impara con l'esperienza in quest'ordine). costellazione.stelle: [x, y, grandezza] tra 0 e 1. costellazione.tracciato: l'ordine in cui collegare le stelle (si può ripassare su una stella).",
+
+  "orione": {
+    "nome": "Orione",
+    "elemento": "fuoco",
+    "ruolo": "Attaccante",
+    "offensiva": 80,
+    "difensiva": 50,
+    "istinto": 55,
+    "psyche": 45,
+    "costo_luce": 4,
+    "colore": "#d9542b",
+    "antipatie": ["scorpione"],
+    "descrizione": "Il cacciatore gigante. Forte in mischia, fragile se colpito per primo.",
+    "mosse_iniziali": ["clava_del_cacciatore", "cintura_ardente", "spalla_di_betelgeuse", "passo_del_gigante"],
+    "firma": "caccia_di_rigel",
+    "apprendibili": ["clava_del_cacciatore", "cintura_ardente", "brace", "spalla_di_betelgeuse", "fiamma_di_efesto", "zoccolo", "raffica_d_ali", "guardia", "grido_di_guerra", "passo_del_gigante"],
+    "costellazione": {
+      "stelle": [[0.28, 0.18, 3], [0.68, 0.22, 2], [0.4, 0.52, 2], [0.5, 0.5, 2], [0.6, 0.48, 2], [0.34, 0.86, 2], [0.74, 0.82, 3], [0.48, 0.06, 1]],
+      "tracciato": [6, 4, 1, 7, 0, 2, 5, 2, 3, 4]
+    }
+  },
+  "scorpione": {
+    "nome": "Scorpione",
+    "elemento": "terra",
+    "ruolo": "Difensore, veleno",
+    "offensiva": 55,
+    "difensiva": 80,
+    "istinto": 40,
+    "psyche": 55,
+    "costo_luce": 3,
+    "colore": "#b08a3c",
+    "antipatie": ["orione"],
+    "descrizione": "Lo scorpione che uccise Orione. Lento ma resistente, vince sulla distanza col veleno.",
+    "mosse_iniziali": ["chela", "pungiglione", "corazza_di_sabbia", "gelo_del_deserto"],
+    "firma": "cuore_di_antares",
+    "apprendibili": ["chela", "pungiglione", "gelo_del_deserto", "corazza_di_sabbia", "scuotiterra", "brace", "cintura_ardente", "guardia", "raccoglimento", "giuramento"],
+    "costellazione": {
+      "stelle": [[0.18, 0.1, 2], [0.1, 0.24, 2], [0.12, 0.38, 1], [0.3, 0.3, 3], [0.38, 0.4, 1], [0.44, 0.54, 2], [0.46, 0.68, 1], [0.5, 0.82, 2], [0.62, 0.9, 1], [0.76, 0.88, 2], [0.88, 0.78, 1], [0.86, 0.64, 1], [0.74, 0.6, 2]],
+      "tracciato": [0, 1, 2, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    }
+  },
+  "pegaso": {
+    "nome": "Pegaso",
+    "elemento": "aria",
+    "ruolo": "Veloce",
+    "offensiva": 60,
+    "difensiva": 45,
+    "istinto": 85,
+    "psyche": 50,
+    "costo_luce": 3,
+    "colore": "#8fc7e8",
+    "antipatie": [],
+    "descrizione": "Il cavallo alato. Agisce quasi sempre per primo e sceglie dove colpire.",
+    "mosse_iniziali": ["zoccolo", "raffica_d_ali", "volo_alto", "fonte_di_ippocrene"],
+    "firma": "galoppo_di_markab",
+    "apprendibili": ["zoccolo", "raffica_d_ali", "vento_di_borea", "volo_alto", "fonte_di_ippocrene", "brace", "spruzzo", "guardia", "grido_di_guerra"],
+    "costellazione": {
+      "stelle": [[0.6, 0.62, 2], [0.6, 0.3, 2], [0.9, 0.28, 2], [0.9, 0.6, 2], [0.42, 0.68, 1], [0.26, 0.74, 1], [0.08, 0.82, 3]],
+      "tracciato": [6, 5, 4, 0, 3, 2, 1, 0]
+    }
+  },
+  "delfino": {
+    "nome": "Delfino",
+    "elemento": "acqua",
+    "ruolo": "Supporto",
+    "offensiva": 40,
+    "difensiva": 55,
+    "istinto": 60,
+    "psyche": 80,
+    "costo_luce": 2,
+    "colore": "#3f7fd0",
+    "antipatie": [],
+    "descrizione": "Il delfino di Poseidone. Danno basso, ma tiene in piedi la squadra e cambia le debolezze dei nemici.",
+    "mosse_iniziali": ["pinna", "spruzzo", "onda_amica", "canto_delle_correnti"],
+    "firma": "salvataggio_di_arione",
+    "apprendibili": ["pinna", "spruzzo", "marea", "onda_amica", "canto_delle_correnti", "raffica_d_ali", "vento_di_borea", "guardia", "raccoglimento", "sguardo_dell_oracolo"],
+    "costellazione": {
+      "stelle": [[0.62, 0.26, 2], [0.4, 0.32, 2], [0.46, 0.56, 2], [0.7, 0.5, 2], [0.16, 0.8, 2]],
+      "tracciato": [4, 1, 0, 3, 2, 1]
+    }
+  }
+}

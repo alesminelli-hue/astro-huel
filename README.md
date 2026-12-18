@@ -1,0 +1,100 @@
+# Astra Hellenika: prototipo
+
+Prototipo in **Godot 4** (GDScript) del monster collector ambientato nella Grecia antica, con le creature nate dalle costellazioni (gli Astri). La grafica è tutta segnaposto, disegnata in codice: niente immagini da importare.
+
+Cosa c'è:
+
+- **Zona selvaggia** su tilemap (ulivi, mare, spiagge, rocce, colonne e un santuario), con gli Astri selvatici visibili che vagano. Niente incontri casuali nell'erba.
+- **Battaglia a turni 2 contro 2** con le due file del tempio (Pronao davanti, Opistodomo dietro), la regola delle qualità di Aristotele, le Alterazioni, il veleno, l'antipatia tra Orione e Scorpione e l'**Homonoia**.
+- **Patto delle Stelle**: colpisci l'Astro selvatico per rivelare le sue stelle, poi spendi **Aither** e traccia col dito la costellazione.
+- **4 Astri**: Orione (Fuoco), Scorpione (Terra), Pegaso (Aria), Delfino (Acqua), con i numeri del documento di design.
+- **Libreria di 34 mosse** (30 comuni e 4 mosse firma) in un file a parte. Ogni Astro porta 4 mosse attive e la sua firma, e ne impara altre con l'esperienza.
+- **Forme Base, Ascesa e Alpha** con lo stesso sprite: cambiano solo l'aura e i colori.
+
+## Come aprirlo e provarlo
+
+1. Scarica il repository: su GitHub premi **Code → Download ZIP** ed estrailo (oppure `git clone`). Se stai provando la pull request, scarica il branch della pull request.
+2. Apri **Godot 4** (va bene la 4.6 o la 4.7). Nel Project Manager premi **Import**, scegli il file `project.godot` nella cartella estratta e poi **Import & Edit**.
+3. Premi **F5** (o il triangolo ▶ in alto a destra) per avviare il gioco.
+
+### Comandi
+
+| Dove | Cosa fare |
+|---|---|
+| Menu | Tocca uno dei 4 Astri per sceglierlo come primo compagno |
+| Mappa | Tocca (o clicca) un punto per camminarci. Su computer vanno anche le frecce |
+| Mappa | Cammina sopra un gruppo di Astri selvatici per sfidarlo |
+| Mappa | I cristalli azzurri sono **Aither**: camminaci sopra per raccoglierli |
+| Mappa | Il santuario (l'altare vicino alla partenza) cura la squadra. Lì, da **Squadra → Mosse**, scegli le 4 mosse attive |
+| Battaglia | Scegli una mossa per ogni Astro, poi tocca il bersaglio (gli Astri validi lampeggiano) |
+| Battaglia | **Patto**: quando tutte le stelle di un selvatico sono visibili. Costa 1 Aither per la forma Base, 2 per Ascesa, 3 per Alpha |
+| Patto | Parti dalla stella che pulsa e collega le stelle seguendo la figura. Puoi trascinare il dito o toccarle una alla volta. Tre stelle sbagliate o il tempo scaduto fanno fallire il patto, e l'Astro agisce due volte |
+
+## Regole del prototipo (dal documento di design)
+
+- Vigore = 60 + Potenza difensiva. Caratteristiche su scala 1-100.
+- Danno = Potenza × Offensiva ÷ Difensiva del bersaglio × moltiplicatore dell'elemento × 0,5.
+- Elemento: ogni qualità opposta vale +1, ogni qualità uguale -1. +2 = danno doppio, 0 = normale, -2 = dimezzato. **+1 = ×1,5 e -1 = ×0,75 sono una mia proposta** (succede solo con le Alterazioni).
+- Il Fulgore è neutro verso tutti, ma colpisce ×1,5 un Astro di Fulgore.
+- Agisce prima chi ha più Istinto; critico (×1,5) con probabilità Istinto ÷ 10 per cento.
+- Psyche: si parte con metà e se ne recuperano 10 a turno. **Homonoia**: con 2 Astri dello stesso elemento in campo, 15 a turno.
+- Veleno: 5% del Vigore massimo per carica a ogni turno, fino a 3 cariche.
+- Orione e Scorpione: +25% di danno l'uno contro l'altro.
+- Ogni colpo a un selvatico rivela 1 stella, +1 se è molto efficace, +1 se è critico.
+- Una vittoria dà 30 XP agli Astri in campo, un patto 20. Ascesa a 60 XP, Alpha a 150 XP (+25% e +50% a tutte le caratteristiche). Ogni 40 XP l'Astro impara una nuova mossa tra quelle che può imparare.
+
+**Scelte provvisorie mie, da decidere:** Volo Alto, Guardia e Salvataggio di Arione hanno priorità 1, e il Galoppo di Markab priorità 2, così agiscono prima degli attacchi. Le mosse non mancano mai il bersaglio. Si parte con 5 Aither, e dopo una vittoria c'è il 50% di trovarne 1. La Luce e le evocazioni non ci sono ancora, come previsto dal documento. Nel prototipo la mossa firma è disponibile subito (si cambia in `scripts/autoload/termini.gd`, `FIRMA_SOLO_IN_ALPHA`).
+
+## Dove si cambiano le cose
+
+```
+data/mosse.json      libreria delle mosse
+data/astri.json      gli Astri: caratteristiche, mosse iniziali, firma, mosse apprendibili, costellazione
+scripts/autoload/termini.gd   i nomi mostrati (Psyche, Aither, Vigore, Homonoia, elementi...)
+scripts/regole.gd    numeri e formule: danno, elementi, veleno, Aither per forma, Homonoia
+scripts/astro.gd     un Astro: forma, esperienza, mosse conosciute e attive
+scripts/battaglia/   battaglia, tracciato del patto, riquadri di stato
+scripts/mondo/       mappa, giocatore, Astri selvatici, Aither
+scripts/ui/          menu, sprite segnaposto degli Astri, pannello della squadra
+```
+
+### Aggiungere una mossa
+
+Aggiungi una voce a `data/mosse.json` con un id nuovo, poi mettilo tra gli `apprendibili` degli Astri che possono impararla. Gli effetti già pronti, da combinare nella lista `effetti`:
+
+| tipo | Cosa fa | Campi |
+|---|---|---|
+| `altera` | Cambia una qualità del bersaglio | `qualita` (caldo, freddo, secco, umido), `turni` |
+| `veleno` | Aggiunge cariche di veleno | `cariche` |
+| `potenzia` | Cambia Offensiva, Difensiva o Istinto in percentuale | `offensiva`, `difensiva`, `istinto`, `turni`, `su: "bersaglio"` per indebolire il nemico |
+| `cura` | Cura una percentuale del Vigore | `percentuale` |
+| `ricarica_psyche` | Ridà Psyche | `quantita` |
+| `volo` | Non colpibile in mischia, poi agisce per primo | `turni` |
+| `guardia` | Riduce il danno ricevuto nel turno | `riduzione` |
+| `protezione` | Prende il colpo al posto dell'alleato | `riduzione`, `cura` |
+| `giuramento` | Il bersaglio non può cambiare fila | `turni` |
+| `critico_prossimo` | La prossima mossa del bersaglio è un critico | |
+| `cancella_alterazioni` | Toglie tutte le Alterazioni in campo | |
+| `contraccolpo` | Chi attacca perde Vigore | `percentuale` |
+| `bonus_vigore_basso` | Più danno se il bersaglio è sotto una soglia | `soglia`, `bonus` |
+| `bonus_per_veleno` | Più danno per ogni carica di veleno | `bonus` |
+| `critico_se_piu_veloce` | Critico sicuro se ha più Istinto | |
+| `ignora_difesa_aumentata` | Ignora gli aumenti di Difensiva | |
+
+Per colpire tutti i nemici di una fila si aggiunge `"area": "fila_davanti"`.
+
+### Aggiungere un Astro
+
+Aggiungi una voce a `data/astri.json`. Le stelle della costellazione sono coordinate da 0 a 1 (x verso destra, y verso il basso) con la grandezza della stella; il `tracciato` è l'ordine in cui il giocatore le collega, e si può ripassare su una stella già toccata. L'Astro compare subito nel menu iniziale e sulla mappa.
+
+### Sostituire la grafica
+
+Gli Astri sono disegnati in `scripts/ui/astro_sprite.gd` e i tile in `scripts/mondo/tiles.gd`. Quando avrai la pixel art vera (Astri 64×64, tile 16×16), si sostituiscono quei due file; aure e colori delle forme Ascesa e Alpha restano applicati in gioco.
+
+## Esportare su Android
+
+1. In Godot: **Editor → Manage Export Templates → Download and Install**.
+2. Installa Android Studio (o solo l'SDK e il JDK 17) e indica i percorsi in **Editor → Editor Settings → Export → Android**.
+3. **Project → Export → Add… → Android**, poi **Export Project** per creare l'APK, oppure collega il telefono con il debug USB attivo e usa il pulsante di esecuzione remota in alto a destra.
+
+Il progetto usa già il renderer Compatibility (il più adatto ai telefoni), l'orientamento orizzontale e una risoluzione di base di 480×270 che si scala sullo schermo.
