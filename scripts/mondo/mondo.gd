@@ -1,23 +1,29 @@
 class_name Mondo
 extends Node2D
-## La zona selvaggia: una mappa a tile con il giocatore e gli Astri selvatici
-## visibili che vagano. Tocca un punto per camminarci (o usa le frecce).
-## Toccare un gruppo di Astri selvatici avvia la battaglia.
+## Il mondo esplorabile, visto dall'alto su una griglia di tessere 16x16.
+## La mappa si legge da un file di testo in data/mappe (un carattere per
+## tessera, vedi Tiles.SIMBOLI). Gli Astri selvatici vagano nell'erba alta.
+## Ci si muove con la croce direzionale, toccando un punto o con le frecce.
 
 signal incontro(gruppo: GruppoSelvatico)
 
-const LARGHEZZA := 56
-const ALTEZZA := 36
+const MAPPA := "res://data/mappe/kyanea.txt"
 const T := Tiles.T
-const PARTENZA := Vector2i(8, 8)
-const GRUPPI_MAX := 8
-const PASSO := 0.14
-const AITHER_MAX := 6
+const GRUPPI_MAX := 7
+const PASSO := 0.2          # secondi per casella
+const AITHER_MAX := 5
+## Zoom della telecamera: 480x270 / 1,5 = 320x180 pixel di mondo visibili,
+## come uno schermo da console portatile. L'interfaccia resta a 480x270.
+const ZOOM := 1.5
+
+var LARGHEZZA := 0
+var ALTEZZA := 0
+var PARTENZA := Vector2i(1, 1)
 
 var mappa: TileMapLayer
 var astar := AStarGrid2D.new()
 var giocatore: Node2D
-var cella := PARTENZA
+var cella := Vector2i.ZERO
 var gruppi: Array = []
 var aither_sulla_mappa: Dictionary = {}   # cella -> nodo
 var raggiungibili: Array = []
@@ -29,6 +35,7 @@ var _hud: CanvasLayer
 var _avviso: Label
 var _conta: Label
 var _tempo_spawn := 0.0
+var _dpad := Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -36,6 +43,7 @@ func _ready() -> void:
 	mappa.tile_set = Tiles.crea_tileset()
 	add_child(mappa)
 	_genera()
+	cella = PARTENZA
 	_prepara_astar()
 	_crea_giocatore()
 	_crea_hud()
@@ -43,53 +51,32 @@ func _ready() -> void:
 		_genera_gruppo()
 	for i in AITHER_MAX:
 		_genera_aither()
-	avviso("Tocca un punto della mappa per camminare. Gli Astri selvatici vagano liberi: avvicinati per sfidarli.")
+	avviso("Benvenuto a Kyanea. Muoviti con la croce o toccando la mappa. Gli Astri selvatici vagano nell'erba alta e sulla spiaggia.")
 
 
 # ---------------------------------------------------------------- mappa
 
 func _genera() -> void:
-	var rumore := FastNoiseLite.new()
-	rumore.seed = 2026
-	rumore.frequency = 0.09
-	var rumore2 := FastNoiseLite.new()
-	rumore2.seed = 88
-	rumore2.frequency = 0.2
-	for y in ALTEZZA:
-		for x in LARGHEZZA:
-			var v := rumore.get_noise_2d(x, y)
-			var w := rumore2.get_noise_2d(x, y)
-			var t := Tiles.ERBA
-			if x == 0 or y == 0 or x == LARGHEZZA - 1 or y == ALTEZZA - 1:
-				t = Tiles.ALBERO
-			elif v < -0.32:
-				t = Tiles.ACQUA
-			elif v < -0.22:
-				t = Tiles.SABBIA
-			elif v > 0.34:
-				t = Tiles.ALBERO
-			elif w > 0.55:
-				t = Tiles.ROCCIA
-			elif w < -0.45:
-				t = Tiles.FIORI
-			_imposta(Vector2i(x, y), t)
-	# Radura di partenza con il santuario e qualche colonna antica.
-	for y in range(PARTENZA.y - 3, PARTENZA.y + 4):
-		for x in range(PARTENZA.x - 4, PARTENZA.x + 5):
-			_imposta(Vector2i(x, y), Tiles.ERBA)
-	_imposta(PARTENZA + Vector2i(0, -2), Tiles.SANTUARIO)
-	for dx in [-3, 3]:
-		_imposta(PARTENZA + Vector2i(dx, -2), Tiles.COLONNA)
+	var righe := FileAccess.get_file_as_string(MAPPA).strip_edges().split("\n")
+	ALTEZZA = righe.size()
+	for y in righe.size():
+		var riga: String = righe[y].strip_edges(false, true)
+		LARGHEZZA = maxi(LARGHEZZA, riga.length())
+		for x in riga.length():
+			var ch := riga[x]
+			if ch == "P":
+				PARTENZA = Vector2i(x, y)
+			_imposta(Vector2i(x, y), Tiles.SIMBOLI.get(ch, Tiles.ERBA))
 
 
 func _imposta(c: Vector2i, t: int) -> void:
-	mappa.set_cell(c, 0, Vector2i(t, 0))
+	mappa.set_cell(c, 0, Tiles.coordinate(t))
 
 
 func tipo(c: Vector2i) -> int:
 	if c.x < 0 or c.y < 0 or c.x >= LARGHEZZA or c.y >= ALTEZZA:
-		return Tiles.ALBERO
-	return mappa.get_cell_atlas_coords(c).x
+		return Tiles.CIPRESSO
+	return Tiles.da_coordinate(mappa.get_cell_atlas_coords(c))
 
 
 func calpestabile(c: Vector2i) -> bool:
@@ -130,12 +117,13 @@ func _crea_giocatore() -> void:
 	giocatore.z_index = 2
 	add_child(giocatore)
 	var cam := Camera2D.new()
+	cam.zoom = Vector2(ZOOM, ZOOM)
 	cam.limit_left = 0
 	cam.limit_top = 0
 	cam.limit_right = LARGHEZZA * T
 	cam.limit_bottom = ALTEZZA * T
 	cam.position_smoothing_enabled = true
-	cam.position_smoothing_speed = 8.0
+	cam.position_smoothing_speed = 10.0
 	giocatore.add_child(cam)
 
 
@@ -162,32 +150,38 @@ func _process(delta: float) -> void:
 			_genera_aither()
 	if _in_movimento:
 		return
-	var d := Vector2i.ZERO
+	var d := _dpad
 	if Input.is_action_pressed("ui_left"): d = Vector2i.LEFT
 	elif Input.is_action_pressed("ui_right"): d = Vector2i.RIGHT
 	elif Input.is_action_pressed("ui_up"): d = Vector2i.UP
 	elif Input.is_action_pressed("ui_down"): d = Vector2i.DOWN
 	if d != Vector2i.ZERO:
 		_percorso = [cella + d]
-	if not _percorso.is_empty():
-		var prossima: Vector2i = _percorso.pop_front()
-		if calpestabile(prossima):
-			_muovi(prossima)
-		else:
-			_percorso.clear()
+	if _percorso.is_empty():
+		giocatore.cammina(false)
+		return
+	var prossima: Vector2i = _percorso.pop_front()
+	giocatore.guarda(prossima - cella)
+	if calpestabile(prossima):
+		_muovi(prossima)
+	else:
+		_percorso.clear()
+		giocatore.cammina(false)
+		if tipo(prossima) == Tiles.PORTA:
+			avviso("La porta è chiusa. Più avanti qui abiteranno gli abitanti di Kyanea.")
 
 
 func _muovi(c: Vector2i) -> void:
 	_in_movimento = true
-	giocatore.guarda(c - cella)
+	giocatore.cammina(true)
 	cella = c
 	var tw := create_tween()
 	tw.tween_property(giocatore, "position", centro(c), PASSO)
 	await tw.finished
 	_in_movimento = false
-	if tipo(cella) == Tiles.SANTUARIO:
+	if tipo(cella) == Tiles.ALTARE:
 		Gioco.cura_tutti()
-		avviso("Il santuario ti ristora: tutti i tuoi Astri recuperano il Vigore. Qui puoi cambiare le mosse dalla Squadra.")
+		avviso("L'altare del santuario ti ristora: i tuoi Astri recuperano il Vigore. Qui puoi cambiare le mosse dalla Squadra.")
 	if aither_sulla_mappa.has(cella):
 		aither_sulla_mappa[cella].queue_free()
 		aither_sulla_mappa.erase(cella)
@@ -209,15 +203,17 @@ func _controlla_incontri() -> void:
 # ---------------------------------------------------------------- selvatici
 
 func _genera_gruppo() -> void:
-	var candidate := raggiungibili.filter(func(c): return absi(c.x - cella.x) + absi(c.y - cella.y) > 7 and tipo(c) != Tiles.SANTUARIO)
+	var candidate := raggiungibili.filter(func(c): return absi(c.x - cella.x) + absi(c.y - cella.y) > 6 and zona_selvaggia(c))
 	if candidate.is_empty():
 		return
 	var pos: Vector2i = candidate.pick_random()
 	var specie := Db.specie()
 	var prima: String = specie.pick_random()
-	# Il Delfino preferisce la riva del mare.
-	if tipo(pos) == Tiles.SABBIA and randf() < 0.6:
+	# Il Delfino vive sulla spiaggia.
+	if tipo(pos) == Tiles.SABBIA:
 		prima = "delfino"
+	elif prima == "delfino" and randf() < 0.7:
+		prima = specie.pick_random()
 	var r := randf()
 	var forma := 2 if r < 0.04 else (1 if r < 0.2 else 0)
 	var membri: Array = [Astro.crea(prima, forma)]
@@ -233,8 +229,13 @@ func _genera_gruppo() -> void:
 	gruppi.append(g)
 
 
+## Dove possono stare gli Astri selvatici: erba alta e (per il Delfino) sabbia.
+func zona_selvaggia(c: Vector2i) -> bool:
+	return Tiles.ZONE_SELVAGGE.has(tipo(c)) or tipo(c) == Tiles.SABBIA
+
+
 func _genera_aither() -> void:
-	var candidate := raggiungibili.filter(func(c): return c != cella and not aither_sulla_mappa.has(c) and tipo(c) != Tiles.SANTUARIO)
+	var candidate := raggiungibili.filter(func(c): return c != cella and not aither_sulla_mappa.has(c) and tipo(c) != Tiles.ALTARE)
 	if candidate.is_empty():
 		return
 	var c: Vector2i = candidate.pick_random()
@@ -257,6 +258,7 @@ func gruppo_mosso(g: GruppoSelvatico) -> void:
 
 func blocca(si: bool) -> void:
 	_bloccato = si
+	_dpad = Vector2i.ZERO
 	_hud.visible = not si
 	for g in gruppi:
 		g.set_process(not si)
@@ -268,6 +270,7 @@ func torna_al_santuario() -> void:
 	cella = PARTENZA
 	giocatore.position = centro(cella)
 	Gioco.cura_tutti()
+	avviso("Ti risvegli a Kyanea: i tuoi Astri sono di nuovo in forze.")
 
 
 # ---------------------------------------------------------------- HUD
@@ -289,16 +292,33 @@ func _crea_hud() -> void:
 	squadra.focus_mode = Control.FOCUS_NONE
 	squadra.pressed.connect(_apri_squadra)
 	_hud.add_child(squadra)
+	_crea_croce()
 	_avviso = Label.new()
-	_avviso.position = Vector2(6, 236)
+	_avviso.position = Vector2(86, 236)
 	_avviso.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_avviso.add_theme_font_size_override("font_size", 9)
 	_avviso.add_theme_color_override("font_outline_color", Color.BLACK)
 	_avviso.add_theme_constant_override("outline_size", 3)
 	_avviso.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hud.add_child(_avviso)
-	_avviso.size = Vector2(468, 30)
+	_avviso.size = Vector2(388, 30)
 	aggiorna_hud()
+
+
+## Croce direzionale per il telefono: tieni premuto per camminare.
+func _crea_croce() -> void:
+	var centro_croce := Vector2(40, 228)
+	var frecce := {Vector2i.UP: "▲", Vector2i.DOWN: "▼", Vector2i.LEFT: "◀", Vector2i.RIGHT: "▶"}
+	for d in frecce:
+		var b := Button.new()
+		b.text = frecce[d]
+		b.focus_mode = Control.FOCUS_NONE
+		b.size = Vector2(24, 24)
+		b.position = centro_croce + Vector2(d) * 24 - Vector2(12, 12)
+		b.modulate = Color(1, 1, 1, 0.7)
+		b.button_down.connect(func(): _dpad = d; _percorso.clear())
+		b.button_up.connect(func(): if _dpad == d: _dpad = Vector2i.ZERO)
+		_hud.add_child(b)
 
 
 func aggiorna_hud() -> void:
@@ -322,7 +342,7 @@ func _apri_squadra() -> void:
 		return
 	blocca(true)
 	var p := PannelloSquadra.new()
-	p.al_santuario = tipo(cella) == Tiles.SANTUARIO
+	p.al_santuario = tipo(cella) == Tiles.ALTARE
 	add_child(p)
 	await p.chiuso
 	blocca(false)

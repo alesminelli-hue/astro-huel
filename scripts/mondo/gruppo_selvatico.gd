@@ -12,9 +12,9 @@ var _t := 0.0
 func _ready() -> void:
 	_attesa = randf_range(0.6, 1.6)
 	for i in membri.size():
-		var s := AstroSprite.new(membri[i], Vector2(18, 18))
+		var s := AstroSprite.new(membri[i], Vector2(16, 16))
 		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		s.position = Vector2(-9 + i * 7, -14 - i * 3)
+		s.position = Vector2(-8 + i * 6, -13 - i * 3)
 		s.stelle_visibili = 2
 		add_child(s)
 
@@ -30,7 +30,7 @@ func _process(delta: float) -> void:
 	dirs.shuffle()
 	for d in dirs:
 		var n: Vector2i = cella + d
-		if mondo.calpestabile(n) and mondo.tipo(n) != Tiles.SANTUARIO and not _occupata(n):
+		if mondo.calpestabile(n) and mondo.zona_selvaggia(n) and not _occupata(n):
 			cella = n
 			create_tween().tween_property(self, "position:x", mondo.centro(n).x, 0.25)
 			mondo.gruppo_mosso(self)

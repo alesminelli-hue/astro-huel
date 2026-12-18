@@ -4,7 +4,8 @@ Prototipo in **Godot 4** (GDScript) del monster collector ambientato nella Greci
 
 Cosa c'è:
 
-- **Zona selvaggia** su tilemap (ulivi, mare, spiagge, rocce, colonne e un santuario), con gli Astri selvatici visibili che vagano. Niente incontri casuali nell'erba.
+- **Esplorazione dall'alto in stile console portatile**: tessere 16 × 16, movimento a caselle, 320 × 180 pixel di mondo visibili. La mappa di Kyanea ha villaggio, tempio con l'altare, uliveto, collina rocciosa e spiaggia. Gli Astri selvatici sono visibili e vagano nell'erba alta e sulla spiaggia.
+- **Grafica sostituibile**: il tileset e il protagonista (camminata in 4 direzioni) si caricano da PNG appena li metti in `assets/`; finché mancano si usano i segnaposto. Gli Astri sono sfere colorate con la costellazione dentro.
 - **Battaglia a turni 2 contro 2** con le due file del tempio (Pronao davanti, Opistodomo dietro), la regola delle qualità di Aristotele, le Alterazioni, il veleno, l'antipatia tra Orione e Scorpione e l'**Homonoia**.
 - **Patto delle Stelle**: spendi **Aither** e, su una griglia fissa di 8 × 8 punti, tocca quelli che formano la costellazione dell'Astro. Indebolendolo prima, alcuni punti sono già accesi.
 - **4 Astri**: Orione (Fuoco), Scorpione (Terra), Pegaso (Aria), Delfino (Acqua), con i numeri del documento di design.
@@ -22,10 +23,10 @@ Cosa c'è:
 | Dove | Cosa fare |
 |---|---|
 | Menu | Tocca uno dei 4 Astri per sceglierlo come primo compagno |
-| Mappa | Tocca (o clicca) un punto per camminarci. Su computer vanno anche le frecce |
-| Mappa | Cammina sopra un gruppo di Astri selvatici per sfidarlo |
+| Mappa | Croce direzionale in basso a sinistra (tieni premuto), oppure tocca un punto per camminarci. Su computer vanno anche le frecce |
+| Mappa | Cammina sopra una sfera (un gruppo di Astri selvatici) nell'erba alta o sulla spiaggia per sfidarlo |
 | Mappa | I cristalli azzurri sono **Aither**: camminaci sopra per raccoglierli |
-| Mappa | Il santuario (l'altare vicino alla partenza) cura la squadra. Lì, da **Squadra → Mosse**, scegli le 4 mosse attive |
+| Mappa | L'altare nel tempio cura la squadra. Lì, da **Squadra → Mosse**, scegli le 4 mosse attive |
 | Battaglia | Scegli una mossa per ogni Astro, poi tocca il bersaglio (gli Astri validi lampeggiano) |
 | Battaglia | **Patto**: si può tentare in qualsiasi turno, anche subito. Costa 1 Aither per la forma Base, 2 per Ascesa, 3 per Alpha |
 | Patto | Tocca, in qualsiasi ordine, i punti della griglia che formano la costellazione. Quelli già accesi contano come toccati. Se superi gli errori ammessi (3 Base, 2 Ascesa, 1 Alpha) o finisce il tempo (10 secondi più 1 per ogni punto da trovare), il patto fallisce: l'Aither è perso e l'Astro agisce due volte |
@@ -50,6 +51,9 @@ Cosa c'è:
 
 ```
 data/mosse.json      libreria delle mosse
+data/mappe/kyanea.txt   la mappa: un carattere per tessera
+assets/              grafica vera (tileset e protagonista), vedi assets/README.md
+docs/prompt-pixellab.md   prompt per generare tileset e protagonista
 data/astri.json      gli Astri: caratteristiche, mosse iniziali, firma, mosse apprendibili, costellazione
 scripts/autoload/termini.gd   i nomi mostrati (Psyche, Aither, Vigore, Homonoia, elementi...)
 scripts/regole.gd    numeri e formule: danno, elementi, veleno, Aither per forma, Homonoia
@@ -88,9 +92,13 @@ Per colpire tutti i nemici di una fila si aggiunge `"area": "fila_davanti"`.
 
 Aggiungi una voce a `data/astri.json`. Le stelle della costellazione sono coordinate da 0 a 1 (x verso destra, y verso il basso) con la grandezza della stella; il `tracciato` è l'ordine delle linee della figura. `punti_patto` è la combinazione fissa nella griglia del patto: un punto `[colonna, riga]` (da 0 a 7) per ogni stella, da 4 a 10 punti. La dimensione della griglia sta in `scripts/regole.gd` (`GRIGLIA_PATTO`). L'Astro compare subito nel menu iniziale e sulla mappa.
 
+### Modificare la mappa
+
+Apri `data/mappe/kyanea.txt` con un editor di testo: ogni carattere è una tessera. `.` erba, `,` erba alta, `*` fiori, `=` sentiero, `:` sabbia, `~` mare, `w` mare profondo, `T` ulivo, `C` cipresso, `R` roccia, `M` muro, `r` tetto, `D` porta, `I` colonna, `_` marmo, `A` altare, `P` punto di partenza. Gli Astri selvatici compaiono solo su `,` e `:`.
+
 ### Sostituire la grafica
 
-Gli Astri sono disegnati in `scripts/ui/astro_sprite.gd` e i tile in `scripts/mondo/tiles.gd`. Quando avrai la pixel art vera (Astri 64×64, tile 16×16), si sostituiscono quei due file; aure e colori delle forme Ascesa e Alpha restano applicati in gioco.
+Per il mondo non serve toccare il codice: salva il tileset in `assets/tileset/tileset_grecia.png` e il protagonista in `assets/personaggi/protagonista.png` (formati in `assets/README.md`, prompt in `docs/prompt-pixellab.md`). Gli Astri sono ancora sfere disegnate in `scripts/ui/astro_sprite.gd`; aure e colori delle forme Ascesa e Alpha restano applicati in gioco anche con gli sprite veri.
 
 ## Esportare su Android
 

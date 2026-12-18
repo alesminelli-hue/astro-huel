@@ -56,30 +56,18 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, r.x, Color(0, 0, 0, 0.35))
 	draw_set_transform(Vector2.ZERO)
 
-	var dir := -1.0 if specchiato else 1.0
-	match astro.elemento():
-		"aria":   # ali
-			_poligono([centro + Vector2(-r.x * 0.2 * dir, -r.y * 0.4), centro + Vector2(-r.x * 0.9 * dir, -r.y * 1.8), centro + Vector2(r.x * 0.3 * dir, -r.y * 0.6)], c.lightened(0.3), scuro)
-		"acqua":  # coda
-			_poligono([centro + Vector2(-r.x * 0.7 * dir, 0), centro + Vector2(-r.x * 1.25 * dir, -r.y * 0.7), centro + Vector2(-r.x * 1.25 * dir, r.y * 0.7)], c, scuro)
-		"terra":  # coda ricurva dello scorpione
-			draw_arc(centro + Vector2(-r.x * 0.6 * dir, -r.y * 0.6), r.y * 0.9, PI * 0.5, PI * 1.6, 12, scuro, 4.0)
-
-	# Corpo
-	var corpo := PackedVector2Array()
-	var alto := 1.25 if astro.elemento() == "fuoco" else 1.0
-	for i in 24:
-		var ang := TAU * i / 24.0
-		corpo.append(centro + Vector2(cos(ang) * r.x, sin(ang) * r.y * alto))
-	draw_colored_polygon(corpo, c)
-	corpo.append(corpo[0])
-	draw_polyline(corpo, scuro, 1.5)
-	# Occhio
-	var occhio := centro + Vector2(r.x * 0.45 * dir, -r.y * 0.35 * alto)
-	draw_circle(occhio, maxf(1.5, s.x * 0.035), Color.WHITE)
-	draw_circle(occhio + Vector2(dir, 0) * 0.6, maxf(0.8, s.x * 0.018), Color.BLACK)
-
-	_disegna_costellazione(Rect2(centro - r * Vector2(0.95, 0.95 * alto), r * Vector2(1.9, 1.9 * alto)))
+	# Segnaposto: una sfera del colore dell'elemento con dentro la
+	# costellazione. Verrà sostituita dallo sprite vero dell'Astro.
+	var raggio := minf(s.x, s.y) * 0.36
+	var c_sfera := centro + Vector2(0, -s.y * 0.04)
+	draw_circle(c_sfera, raggio, scuro)
+	draw_circle(c_sfera, raggio - 1.0, c)
+	draw_circle(c_sfera + Vector2(raggio * 0.12, raggio * 0.15), raggio * 0.78, c.darkened(0.12))
+	draw_circle(c_sfera - Vector2(raggio * 0.05, raggio * 0.05), raggio * 0.72, c)
+	draw_circle(c_sfera - Vector2(raggio * 0.4, raggio * 0.45), raggio * 0.18, Color(1, 1, 1, 0.45))
+	draw_arc(c_sfera, raggio - 1.0, 0, TAU, 32, scuro, 1.2)
+	var lato := raggio * 1.3
+	_disegna_costellazione(Rect2(c_sfera - Vector2(lato, lato) * 0.5, Vector2(lato, lato)))
 
 
 func _disegna_costellazione(area: Rect2) -> void:
